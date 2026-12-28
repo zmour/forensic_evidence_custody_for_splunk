@@ -1,0 +1,318 @@
+<dashboard version="2" theme="dark">
+  <label>Chain of Custody - Ledger</label>
+  <description>Chain of custody of every sealed evidence pack.</description>
+  <definition><![CDATA[
+{
+  "title": "Chain of Custody - Ledger",
+  "description": "Chain of custody of every sealed evidence pack.",
+  "visualizations": {
+    "viz_hdr": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## \ud83d\udd0f Evidence ledger\nEvery pack is sealed with SHA-256 and chained to the previous one. **Create** a pack from the *Create Evidence Pack* page, **verify** it any time from *Verify Evidence Pack*."
+      }
+    },
+    "viz_packs": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "backgroundColor": "transparent"
+      },
+      "title": "Evidence packs",
+      "dataSources": {
+        "primary": "ds_packs"
+      }
+    },
+    "viz_cases": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "backgroundColor": "transparent"
+      },
+      "title": "Cases",
+      "dataSources": {
+        "primary": "ds_cases"
+      }
+    },
+    "viz_tsa": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "backgroundColor": "transparent"
+      },
+      "title": "Trusted timestamps",
+      "dataSources": {
+        "primary": "ds_tsa"
+      }
+    },
+    "viz_tampered": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "backgroundColor": "transparent",
+        "majorColor": "> majorValue | rangeValue(majorColorEditorConfig)"
+      },
+      "title": "Tampered ledger entries",
+      "context": {
+        "majorColorEditorConfig": [
+          {
+            "to": 1e-06,
+            "value": "#2EA39B"
+          },
+          {
+            "from": 1e-06,
+            "value": "#E85B79"
+          }
+        ]
+      },
+      "dataSources": {
+        "primary": "ds_tampered"
+      }
+    },
+    "viz_chain": {
+      "type": "splunk.table",
+      "options": {
+        "count": 20,
+        "columnFormat": {
+          "status": {
+            "rowBackgroundColors": "> table | seriesByName(\"status\") | matchValue(statusColors)"
+          }
+        }
+      },
+      "title": "Chain of custody",
+      "context": {
+        "statusColors": [
+          {
+            "match": "INTACT",
+            "value": "#1A6B4A"
+          },
+          {
+            "match": "TAMPERED",
+            "value": "#8E1F3A"
+          }
+        ]
+      },
+      "dataSources": {
+        "primary": "ds_chain"
+      }
+    },
+    "viz_ledger": {
+      "type": "splunk.table",
+      "options": {
+        "count": 15
+      },
+      "title": "Sealed packs",
+      "dataSources": {
+        "primary": "ds_ledger"
+      }
+    },
+    "viz_audit": {
+      "type": "splunk.table",
+      "options": {
+        "count": 10
+      },
+      "title": "Audit trail (creations and verifications)",
+      "dataSources": {
+        "primary": "ds_audit"
+      }
+    }
+  },
+  "dataSources": {
+    "ds_packs": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup evidence_ledger_lookup | stats count",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "packs"
+    },
+    "ds_cases": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup evidence_ledger_lookup | stats dc(case_id) as cases",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "cases"
+    },
+    "ds_tsa": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup evidence_ledger_lookup | where tsa_status=\"granted\" | stats count",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "tsa"
+    },
+    "ds_tampered": {
+      "type": "ds.search",
+      "options": {
+        "query": "| evidenceverify | where status!=\"INTACT\" | stats count",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "tampered"
+    },
+    "ds_chain": {
+      "type": "ds.search",
+      "options": {
+        "query": "| evidenceverify\n| eval created=strftime(_time,\"%Y-%m-%d %H:%M:%S\")\n| table status created case_id pack_id user row_count manifest_sha256 problems | sort - created",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "chain"
+    },
+    "ds_ledger": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup evidence_ledger_lookup | sort 0 - created_epoch\n| eval created=strftime(created_epoch,\"%Y-%m-%d %H:%M:%S\"), period=strftime(earliest_epoch,\"%Y-%m-%d %H:%M\").\" \u2192 \".strftime(latest_epoch,\"%Y-%m-%d %H:%M\")\n| table created case_id pack_id user reason row_count period pack_sha256 tsa_status search",
+        "queryParameters": {
+          "earliest": "0",
+          "latest": "now"
+        }
+      },
+      "name": "ledger"
+    },
+    "ds_audit": {
+      "type": "ds.search",
+      "options": {
+        "query": "index=_internal sourcetype=\"forensic_evidence_custody_for_splunk:audit\"\n| table _time action status case_id pack_id user rows tsa_status error | sort - _time",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "audit"
+    }
+  },
+  "inputs": {
+    "input_global_trp": {
+      "type": "input.timerange",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-7d,now"
+      },
+      "title": "Time range"
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {
+            "latest": "$global_time.latest$",
+            "earliest": "$global_time.earliest$"
+          }
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "grid",
+    "options": {
+      "width": 1440,
+      "height": 960
+    },
+    "structure": [
+      {
+        "item": "viz_hdr",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 70
+        }
+      },
+      {
+        "item": "viz_packs",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 70,
+          "w": 360,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_cases",
+        "type": "block",
+        "position": {
+          "x": 360,
+          "y": 70,
+          "w": 360,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_tsa",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 70,
+          "w": 360,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_tampered",
+        "type": "block",
+        "position": {
+          "x": 1080,
+          "y": 70,
+          "w": 360,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_chain",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 190,
+          "w": 1440,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_ledger",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 510,
+          "w": 1440,
+          "h": 300
+        }
+      },
+      {
+        "item": "viz_audit",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 810,
+          "w": 1440,
+          "h": 150
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_global_trp"
+    ]
+  }
+}
+  ]]></definition>
+  <meta type="hiddenElements"><![CDATA[
+{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}
+  ]]></meta>
+</dashboard>

@@ -1,0 +1,2 @@
+splunklib (Splunk Enterprise SDK for Python 3.0.2) is Copyright Splunk Inc. and is licensed under the
+Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0

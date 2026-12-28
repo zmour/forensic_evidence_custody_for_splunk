@@ -1,0 +1,58 @@
+<form version="1.1" theme="dark">
+  <label>Verify Evidence Pack</label>
+  <description>Re-runs the sealed search on the same absolute time range and compares the pack hash.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="dropdown" token="pack" searchWhenChanged="false">
+      <label>Evidence pack</label>
+      <fieldForLabel>label</fieldForLabel>
+      <fieldForValue>pack_id</fieldForValue>
+      <search>
+        <query>| inputlookup evidence_ledger_lookup | sort 0 - created_epoch | eval label=case_id." | ".strftime(created_epoch,"%Y-%m-%d %H:%M")." | ".pack_id | table pack_id label</query>
+        <earliest>0</earliest>
+        <latest>now</latest>
+      </search>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Verification</title>
+      <table>
+        <search>
+          <query>| evidenceverify pack_id=$pack|s$
+| table status case_id pack_id created_utc created_by rows_sealed rows_now pack_sha256_sealed pack_sha256_now ledger_integrity ledger_problems tsa_status search</query>
+        </search>
+        <option name="wrap">true</option>
+        <format type="color" field="status">
+          <colorPalette type="map">{"VERIFIED":#1A6B4A,"TAMPERED_LEDGER":#8E1F3A,"CHANGED_FEWER_ROWS":#8E1F3A,"CHANGED_MORE_ROWS":#8C6D1F,"CHANGED_CONTENT":#8E1F3A}</colorPalette>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Manifest and RFC 3161 token (attach to your report)</title>
+      <table>
+        <search>
+          <query>| inputlookup evidence_ledger_lookup where pack_id=$pack|s$ | table manifest manifest_sha256 tsa_status tsa_url tsa_token_b64</query>
+          <earliest>0</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h3>Independent verification (outside Splunk)</h3>
+        <ol>
+          <li>Save the <code>manifest</code> value to <code>manifest.json</code> exactly as shown: <code>sha256sum manifest.json</code> (without trailing newline) must equal <code>manifest_sha256</code>.</li>
+          <li>Save <code>tsa_token_b64</code> to <code>token.b64</code>, then <code>base64 -d token.b64 &gt; pack.tsr</code>.</li>
+          <li><code>openssl ts -reply -in pack.tsr -text</code> shows the trusted time and the hashed value (the manifest SHA-256).</li>
+          <li><code>openssl ts -verify -digest &lt;manifest_sha256&gt; -in pack.tsr -CAfile cacert.pem -untrusted tsa.crt</code> with the certificates of the authority (freetsa.org by default).</li>
+          <li>From the exported CSV: sort the <code>evidence_row_sha256</code> values, join them with a newline and hash with SHA-256: the result equals <code>pack_sha256</code>.</li>
+        </ol>
+      </html>
+    </panel>
+  </row>
+</form>

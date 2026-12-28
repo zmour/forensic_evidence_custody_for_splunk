@@ -1,0 +1,43 @@
+<form version="1.1" theme="dark">
+  <label>Create Evidence Pack</label>
+  <description>Runs your search once, seals the results and records the manifest in the ledger. Nothing is created until you click Submit.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="case_id" searchWhenChanged="false">
+      <label>Case ID (letters, digits, . _ : -)</label>
+    </input>
+    <input type="text" token="reason" searchWhenChanged="false">
+      <label>Reason / requester</label>
+      <default>Not specified</default>
+    </input>
+    <input type="text" token="q" searchWhenChanged="false">
+      <label>Evidence search (SPL)</label>
+    </input>
+    <input type="time" token="tr" searchWhenChanged="false">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Sealed results</title>
+      <table>
+        <search>
+          <query>| evidencepack case_id=$case_id|s$ reason=$reason|s$ search=$q|s$ earliest=$tr.earliest|s$ latest=$tr.latest|s$
+| table evidence_seq _time evidence_row_sha256 forensic_evidence_custody_id forensic_evidence_custody_sha256 evidence_manifest_sha256 *</query>
+        </search>
+        <option name="count">25</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p>Export these results (Export &gt; CSV) and attach them to your report together with the manifest from <a href="verify_pack">Verify Evidence Pack</a>. Searches with side effects (delete, collect, outputlookup, sendemail, map...) are refused because evidence searches are re-run at verification time.</p>
+      </html>
+    </panel>
+  </row>
+</form>

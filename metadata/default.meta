@@ -1,0 +1,19 @@
+[]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none
+
+[props]
+export = system
+
+[commands]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
+export = system
+
+[searchbnf]
+export = system
+
+[collections/evidence_ledger]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
+
+[transforms/evidence_ledger_lookup]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "2.0.0",
+  "info": {
+    "title": "Forensic Evidence & Chain of Custody for Splunk",
+    "id": {
+      "group": null,
+      "name": "forensic_evidence_custody_for_splunk",
+      "version": "1.1.0"
+    },
+    "author": [
+      {
+        "name": "Ali Zemour",
+        "email": "ali.zemour@gmail.com",
+        "company": null
+      }
+    ],
+    "releaseDate": null,
+    "description": "Turn any Splunk search into court-ready digital evidence: SHA-256 hash of every result row, sealed manifest, tamper-evident chained ledger (chain of custody), optional RFC 3161 trusted timestamp, and one-click re-verification. For forensics, legal holds, HR investigations and NIS2/DORA incident reports.",
+    "classification": {
+      "intendedAudience": "Security Professionals",
+      "categories": [
+        "Security, Fraud & Compliance",
+        "Utilities"
+      ],
+      "developmentStatus": "Production/Stable"
+    },
+    "commonInformationModels": null,
+    "license": {
+      "name": "Proprietary",
+      "text": "LICENSE.txt",
+      "uri": null
+    },
+    "privacyPolicy": {
+      "name": null,
+      "text": null,
+      "uri": null
+    },
+    "releaseNotes": {
+      "name": "README",
+      "text": "README.md",
+      "uri": null
+    }
+  },
+  "dependencies": null,
+  "tasks": null,
+  "inputGroups": null,
+  "incompatibleApps": null,
+  "platformRequirements": null,
+  "supportedDeployments": [
+    "_standalone",
+    "_distributed",
+    "_search_head_clustering"
+  ],
+  "targetWorkloads": [
+    "_search_heads"
+  ]
+}

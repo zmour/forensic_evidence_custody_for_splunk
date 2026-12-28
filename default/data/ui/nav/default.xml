@@ -1,0 +1,7 @@
+<nav search_view="search" color="#3C6FD8">
+  <view name="ledger" default="true" />
+  <view name="create_pack" />
+  <view name="verify_pack" />
+  <view name="getting_started" />
+  <view name="search" />
+</nav>

@@ -1,0 +1,29 @@
+<dashboard version="1.1" theme="dark">
+  <label>Getting started</label>
+  <row>
+    <panel>
+      <html>
+<div style="max-width:960px;font-size:14px;line-height:1.6">
+<h1>Forensic Evidence &amp; Chain of Custody for Splunk</h1>
+<p>A CSV export is just a file: nothing proves which search produced it, over which period, or that it was not edited. This app seals search results so they can be defended in front of an auditor, a court or a regulator.</p>
+<h2>Seal</h2>
+<p>Open <a href="create_pack">Create Evidence Pack</a>, enter a case ID, the search and the time range, then Submit. Or from any search bar:</p>
+<pre>| evidencepack case_id="INC-2026-042" search="index=* user=jdoe action=failure" earliest=-7d latest=now reason="Legal request"</pre>
+<ul>
+<li>Every row gets a SHA-256 hash. Raw events are hashed on stored data only (<code>_time, _raw, host, source, sourcetype, index</code>), so later field-extraction changes do not break the proof.</li>
+<li>The pack hash is computed over all row hashes, independent of the display order.</li>
+<li>The manifest (case, user, exact search, absolute period, row count, pack hash) is chained to the previous manifest: deleting or editing any entry breaks the chain.</li>
+<li>The manifest hash is timestamped by an RFC 3161 authority when reachable (only the hash leaves Splunk).</li>
+<li>Every creation and verification is written to <code>_internal</code> (sourcetype <code>forensic_evidence_custody_for_splunk:audit</code>).</li>
+</ul>
+<h2>Verify</h2>
+<p><a href="verify_pack">Verify Evidence Pack</a> re-runs the sealed search on the same absolute period. <b>VERIFIED</b> means the data in Splunk is still identical. <code>| evidenceverify</code> checks the whole chain of custody.</p>
+<h2>Who can use it</h2>
+<p>Roles <code>admin</code>, <code>sc_admin</code> and <code>power</code>. Change it in Settings &gt; Permissions if needed.</p>
+<h2>Settings (optional)</h2>
+<p><code>forensic_evidence_custody_for_splunk.conf [timestamping]</code>: enabled (default 1), url (default https://freetsa.org/tsr), timeout (default 5 s). On Splunk Cloud, outbound access to the authority may be blocked: packs are then sealed without a trusted timestamp (<code>tsa_status=unavailable</code>).</p>
+</div>
+      </html>
+    </panel>
+  </row>
+</dashboard>
